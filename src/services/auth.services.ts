@@ -1,0 +1,92 @@
+import { AppError } from "../errors/AppError"
+import { createUser, findByUserEmail, findUserByEmailWithPassword, findUserById } from "../repositories/auth.repository"
+import bcrypt from 'bcryptjs'
+import { signAccessToken } from "../lib/jwt"
+import { createRefreshToken, deleteRefreshToken, getUserIdByRefreshToken } from "../lib/refreshToken"
+
+export const registerUser = async(email:string,password:string):Promise<void> =>{
+    if(!email || !password){
+        throw new AppError(400, "Email and Password are required ")       
+    }
+
+    if(password.length<6){
+        throw new AppError(400, "Password must be atleast 6 characters long ")
+    }
+
+    const normalizeEmail = email.toLowerCase().trim()
+    const existingUser = await findByUserEmail(normalizeEmail)
+
+    if(existingUser){
+        throw new AppError(400, "User Already Exists")
+    }
+
+    const passwordHash = await bcrypt.hash(password,10)
+    await createUser(normalizeEmail,passwordHash)
+}
+
+
+export const loginUser = async(email:string, password:string):Promise<{accessToken:string, refreshToken:string}> =>{
+     if(!email || !password){
+        throw new AppError(400, "Email and Password are required ")       
+    }
+    const normalizeEmail = email.toLowerCase().trim()
+   const user = await findUserByEmailWithPassword(normalizeEmail)
+
+    if(!user || !user?.password_hash){
+        throw new AppError(401, "Wrong email or password")
+    }
+
+    const isPasswordValid = await bcrypt.compare(password,user.password_hash)
+
+    if(!isPasswordValid){
+         throw new AppError(401, "Wrong email or password")
+    }
+
+    const accessToken = signAccessToken({
+        userId:user.id,
+        email:user.email,
+        role:user.role
+    })
+
+    const refreshToken = await createRefreshToken(user.id)
+
+    return {accessToken, refreshToken}
+}
+
+export const logoutUser = async(refreshToken: string | undefined):Promise<void> =>{
+    if(!refreshToken){
+        return
+    }
+
+    await deleteRefreshToken(refreshToken)
+}
+
+export const refreshAccessToken = async(refreshToken: string | undefined):Promise<{accessToken:string, refreshToken:string}> =>{
+    if(!refreshToken){
+        throw new AppError(401, "Refresh token missing")
+    }
+
+    const userId = await getUserIdByRefreshToken(refreshToken)
+
+    if(!userId){
+        throw new AppError(401, "Invalid or expired refresh token")
+    }
+
+    await deleteRefreshToken(refreshToken)
+
+    const user = await findUserById(userId)
+
+    if(!user){
+        throw new AppError(401, "Invalid or expired refresh token")
+    }
+
+    const accessToken = signAccessToken({
+        userId:user.id,
+        email:user.email,
+        role:user.role
+    })
+
+    const newRefreshToken = await createRefreshToken(user.id)
+
+    return {accessToken, refreshToken:newRefreshToken}
+}
