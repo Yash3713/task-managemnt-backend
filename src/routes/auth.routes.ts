@@ -2,6 +2,7 @@ import { Router } from "express";
 import { Request,Response } from "express";
 import { loginUser, logoutUser, refreshAccessToken, registerUser } from "../services/auth.services";
 import { env } from "../config/env";
+import { authenticate } from "../middlewares/auth.middleware";
 
 export const authRouter=  Router()
 
@@ -22,7 +23,7 @@ authRouter.post("/signUp", async(req:Request, res:Response, next)=>{
         await registerUser(email,password)
 
         res.status(201).json({
-            success: "true",
+            success: true,
             message:"User Registerd Successfully "
         })
         
@@ -41,7 +42,7 @@ authRouter.post("/login", async(req,res,next)=>{
      res.cookie(REFRESH_TOKEN_COOKIE_NAME, refreshToken, REFRESH_TOKEN_COOKIE_OPTIONS)
 
      res.status(200).json({
-         success: "true",
+         success: true,
          message:"User LoggedIn  Successfully ",
          data:{accessToken}
      })
@@ -61,7 +62,7 @@ authRouter.post("/refresh-token", async(req:Request, res:Response, next)=>{
         res.cookie(REFRESH_TOKEN_COOKIE_NAME, newRefreshToken, REFRESH_TOKEN_COOKIE_OPTIONS)
 
         res.status(200).json({
-            success: "true",
+            success: true,
             message: "Access token refreshed successfully ",
             data: { accessToken }
         })
@@ -81,7 +82,7 @@ authRouter.post("/logout", async(req:Request, res:Response, next)=>{
         res.clearCookie(REFRESH_TOKEN_COOKIE_NAME, { path: REFRESH_TOKEN_COOKIE_OPTIONS.path })
 
         res.status(200).json({
-            success: "true",
+            success: true,
             message: "User Logged Out Successfully ",
         })
 
@@ -89,4 +90,14 @@ authRouter.post("/logout", async(req:Request, res:Response, next)=>{
         next(error)
     }
 
+})
+
+
+authRouter.get("/me",authenticate,(req,res)=>{
+    res.status(200).json({
+        success:true,
+        data:{
+            user:req.user
+        }
+    })
 })
