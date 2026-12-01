@@ -7,4 +7,5 @@ export type AdminTaskListQuery = {
 
 export type AdminTaskListResponse = {
     tasks:Task[]
+    count:number
 }
