@@ -8,3 +8,8 @@ export const pool = new Pool({
     idleTimeoutMillis: 30000,
     connectionTimeoutMillis: 5000
 })
+
+
+pool.on('error', (err) => {
+    console.error('Unexpected error on idle PostgreSQL client', err)
+})

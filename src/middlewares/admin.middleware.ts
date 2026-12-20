@@ -5,7 +5,7 @@ import { AppError } from "../errors/AppError";
 export const requireAdmin= (req:Request, res:Response, next: NextFunction): void =>{
 
   if(req.user?.role !== "ADMIN"){
-    next(new AppError(401,"Admin Access Required"))
+    next(new AppError(403,"Admin Access Required"))
     return 
   }
 
