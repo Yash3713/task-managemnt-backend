@@ -57,6 +57,7 @@ export const loginRateLimiter = async(req: Request, res: Response, next: NextFun
 };
 
 export const signupRateLimiter = limiterMiddleware(signupLimiter, requestIp);
+export const googleLoginRateLimiter = limiterMiddleware(loginIpLimiter, requestIp);
 export const refreshRateLimiter = limiterMiddleware(refreshLimiter, requestIp);
 export const userApiRateLimiter = limiterMiddleware(userApiLimiter, req => `user:${req.user?.userId ?? requestIp(req)}`);
 export const adminApiRateLimiter = limiterMiddleware(adminApiLimiter, req => `user:${req.user?.userId ?? requestIp(req)}`);

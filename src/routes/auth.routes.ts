@@ -1,9 +1,9 @@
 import { Router } from "express";
 import { Request,Response } from "express";
-import { loginUser, logoutUser, refreshAccessToken, registerUser } from "../services/auth.services";
+import { loginUser, loginWithGoogle, logoutUser, refreshAccessToken, registerUser } from "../services/auth.services";
 import { env } from "../config/env";
 import { authenticate } from "../middlewares/auth.middleware";
-import { loginRateLimiter, refreshRateLimiter, signupRateLimiter } from "../middlewares/rateLimit.middleware";
+import { googleLoginRateLimiter, loginRateLimiter, refreshRateLimiter, signupRateLimiter } from "../middlewares/rateLimit.middleware";
 
 export const authRouter=  Router()
 
@@ -52,6 +52,25 @@ authRouter.post("/login", loginRateLimiter, async(req,res,next)=>{
         next(error)
    }
 
+})
+
+authRouter.post("/google", googleLoginRateLimiter, async(req:Request, res:Response, next)=>{
+    try {
+        const { idToken } = req.body ?? {}
+
+        const { accessToken, refreshToken } = await loginWithGoogle(idToken)
+
+        res.cookie(REFRESH_TOKEN_COOKIE_NAME, refreshToken, REFRESH_TOKEN_COOKIE_OPTIONS)
+
+        res.status(200).json({
+            success: true,
+            message: "User LoggedIn Successfully ",
+            data: { accessToken }
+        })
+
+    } catch (error) {
+        next(error)
+    }
 })
 
 authRouter.post("/refresh-token", refreshRateLimiter, async(req:Request, res:Response, next)=>{

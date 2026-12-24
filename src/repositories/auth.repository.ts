@@ -37,3 +37,20 @@ export const findUserById = async(id:string): Promise<DbUserRow | null> =>{
 
     return result.rows[0] ?? null
 }
+
+export const findUserByGoogleId = async(googleId:string): Promise<User | null> =>{
+
+    const result = await pool.query<DbUserRow>(
+        "SELECT id, email, role, created_at FROM users WHERE google_id = $1 LIMIT 1", [googleId]
+    )
+
+    return result.rows[0] ?? null
+}
+
+export const createGoogleUser = async(email:string, googleId:string): Promise<User> =>{
+
+    const result = await pool.query<DbUserRow>(
+        "INSERT INTO users (email, google_id) VALUES ($1,$2) RETURNING id,email,role,created_at", [email,googleId]
+    )
+    return result.rows[0]
+}

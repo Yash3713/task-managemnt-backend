@@ -1,9 +1,10 @@
 import { AppError } from "../errors/AppError"
-import { createUser, findByUserEmail, findUserByEmailWithPassword, findUserById } from "../repositories/auth.repository"
+import { createGoogleUser, createUser, findByUserEmail, findUserByEmailWithPassword, findUserByGoogleId, findUserById } from "../repositories/auth.repository"
 import bcrypt from 'bcryptjs'
 import { signAccessToken } from "../lib/jwt"
 import { createRefreshToken, deleteRefreshToken, rotateRefreshToken } from "../lib/refreshToken"
 import { logger } from "../lib/logger"
+import { verifyGoogleIdToken } from "../lib/google"
 
 export const registerUser = async(email:string,password:string):Promise<void> =>{
     if(!email || !password){
@@ -41,6 +42,36 @@ export const loginUser = async(email:string, password:string):Promise<{accessTok
 
     if(!isPasswordValid){
          throw new AppError(401, "Wrong email or password")
+    }
+
+    const accessToken = signAccessToken({
+        userId:user.id,
+        email:user.email,
+        role:user.role
+    })
+
+    const refreshToken = await createRefreshToken(user.id)
+
+    return {accessToken, refreshToken}
+}
+
+export const loginWithGoogle = async(idToken: string | undefined):Promise<{accessToken:string, refreshToken:string}> =>{
+    if(!idToken){
+        throw new AppError(400, "Google ID token is required")
+    }
+
+    const { googleId, email } = await verifyGoogleIdToken(idToken)
+
+    let user = await findUserByGoogleId(googleId)
+
+    if(!user){
+        const existingEmailUser = await findByUserEmail(email)
+
+        if(existingEmailUser){
+            throw new AppError(409, "An account with this email already exists. Please log in with your password.")
+        }
+
+        user = await createGoogleUser(email, googleId)
     }
 
     const accessToken = signAccessToken({
