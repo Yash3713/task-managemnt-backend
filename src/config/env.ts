@@ -17,6 +17,10 @@ export const env = {
     isProduction: (process.env.NODE_ENV ?? "development") === "production",
     nodeEnv: process.env.NODE_ENV ?? "development",
     logLevel: process.env.LOG_LEVEL ?? 'info',
+    corsOrigins: (process.env.CORS_ORIGINS ?? "http://localhost:3000")
+        .split(",")
+        .map((origin) => origin.trim())
+        .filter(Boolean),
     databaseUrl: checkRequiredEnvVariables('DATABASE_URL'),
     jwtSecret: checkRequiredEnvVariables("JWT_SECRET"),
     jwtSecretExpiresIn: checkRequiredEnvVariables("JWT_SECRET_TOKEN_EXPIRES_IN"),

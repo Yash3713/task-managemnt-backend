@@ -2,7 +2,8 @@ import { AppError } from "../errors/AppError"
 import { createUser, findByUserEmail, findUserByEmailWithPassword, findUserById } from "../repositories/auth.repository"
 import bcrypt from 'bcryptjs'
 import { signAccessToken } from "../lib/jwt"
-import { createRefreshToken, deleteRefreshToken, getUserIdByRefreshToken } from "../lib/refreshToken"
+import { createRefreshToken, deleteRefreshToken, rotateRefreshToken } from "../lib/refreshToken"
+import { logger } from "../lib/logger"
 
 export const registerUser = async(email:string,password:string):Promise<void> =>{
     if(!email || !password){
@@ -66,15 +67,18 @@ export const refreshAccessToken = async(refreshToken: string | undefined):Promis
         throw new AppError(401, "Refresh token missing")
     }
 
-    const userId = await getUserIdByRefreshToken(refreshToken)
+    const result = await rotateRefreshToken(refreshToken)
 
-    if(!userId){
+    if(result === "REUSE_DETECTED"){
+        logger.warn({ msg: "Refresh token reuse detected, session revoked" })
+        throw new AppError(401, "Session revoked due to suspicious activity, please log in again")
+    }
+
+    if(!result){
         throw new AppError(401, "Invalid or expired refresh token")
     }
 
-    await deleteRefreshToken(refreshToken)
-
-    const user = await findUserById(userId)
+    const user = await findUserById(result.userId)
 
     if(!user){
         throw new AppError(401, "Invalid or expired refresh token")
@@ -86,7 +90,5 @@ export const refreshAccessToken = async(refreshToken: string | undefined):Promis
         role:user.role
     })
 
-    const newRefreshToken = await createRefreshToken(user.id)
-
-    return {accessToken, refreshToken:newRefreshToken}
+    return {accessToken, refreshToken:result.refreshToken}
 }
