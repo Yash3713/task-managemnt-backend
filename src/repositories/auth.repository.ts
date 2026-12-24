@@ -37,3 +37,13 @@ export const findUserById = async(id:string): Promise<DbUserRow | null> =>{
 
     return result.rows[0] ?? null
 }
+
+export const updateUserRole = async(id:string, role:string): Promise<DbUserRow | null> =>{
+
+    const result = await pool.query<DbUserRow>(
+        "UPDATE users SET role = $1, updated_at = NOW() WHERE id = $2 RETURNING id, email, role, created_at",
+        [role, id]
+    )
+
+    return result.rows[0] ?? null
+}

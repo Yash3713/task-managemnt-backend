@@ -52,6 +52,19 @@ export async function findAllTasks(
   return { tasks: tasksResult.rows, total: Number(countResult.rows[0].count) };
 }
 
+export async function countUnresolvedTasksForUser(userId: string): Promise<number> {
+  const result = await pool.query<{ count: string }>(
+    `
+        SELECT COUNT(*)
+        FROM support_tasks
+        WHERE user_id = $1 AND status != 'RESOLVED'
+        `,
+    [userId],
+  );
+
+  return Number(result.rows[0].count);
+}
+
 export async function updateTaskStatus(
   taskId: string,
   status: string,
