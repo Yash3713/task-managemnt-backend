@@ -1,25 +1,71 @@
+import { PoolClient } from "pg";
 import { pool } from "../lib/db";
-import { Task } from "../types/task";
+import { Task, TaskAttachment } from "../types/task";
 
 
-export const createTask = async(userId:string, title:string): Promise<Task> =>{
-    
-    const result =  await pool.query<Task>(
+export const createTask = async(client: PoolClient, userId:string, title:string): Promise<Task> =>{
+
+    const result =  await client.query<Task>(
         `
         INSERT INTO support_tasks (title,user_id)
         VALUES($1,$2)
         RETURNING id, user_id, title, created_at, updated_at
         `,
         [title,userId]
-    ) 
+    )
     return result.rows[0]
+}
+
+export const insertTaskAttachment = async(
+    client: PoolClient,
+    params: { taskId: string, fileUrl: string, publicId: string, mimeType: string, fileSize: number }
+): Promise<TaskAttachment> => {
+    const result = await client.query<TaskAttachment>(
+        `
+        INSERT INTO task_attachments (task_id, file_url, cloudinary_public_id, mime_type, file_size)
+        VALUES ($1,$2,$3,$4,$5)
+        RETURNING id, task_id, file_url, cloudinary_public_id, mime_type, file_size, created_at
+        `,
+        [params.taskId, params.fileUrl, params.publicId, params.mimeType, params.fileSize]
+    )
+    return result.rows[0]
+}
+
+export const fetchAttachmentsByTaskId = async(taskId: string): Promise<TaskAttachment[]> => {
+    const result = await pool.query<TaskAttachment>(
+        `
+        SELECT id, task_id, file_url, cloudinary_public_id, mime_type, file_size, created_at
+        FROM task_attachments
+        WHERE task_id = $1
+        ORDER BY created_at ASC
+        `,
+        [taskId]
+    )
+    return result.rows
+}
+
+export const fetchAttachmentsByTaskIds = async(taskIds: string[]): Promise<TaskAttachment[]> => {
+    if (taskIds.length === 0) {
+        return []
+    }
+
+    const result = await pool.query<TaskAttachment>(
+        `
+        SELECT id, task_id, file_url, cloudinary_public_id, mime_type, file_size, created_at
+        FROM task_attachments
+        WHERE task_id = ANY($1)
+        ORDER BY created_at ASC
+        `,
+        [taskIds]
+    )
+    return result.rows
 }
 
 export const fetchTasksByUserId =async (userId:string): Promise<Task[] | null> =>{
     const result = await pool.query<Task>(
         `
         SELECT id,user_id, title, status, created_at,updated_at
-        FROM support_tasks 
+        FROM support_tasks
         WHERE user_id =$1
         ORDER BY created_at DESC
         `,
@@ -32,7 +78,7 @@ export const fetchUserTaskByTaskIdAndUser =async(userId:string, taskId:string): 
      const result = await pool.query<Task>(
         `
         SELECT id,user_id, title, status, created_at,updated_at
-        FROM support_tasks 
+        FROM support_tasks
         WHERE user_id =$1 AND id =$2
         ORDER BY created_at DESC
         `,
@@ -61,9 +107,9 @@ export const delteUserTaskByUserAndTaskId = async(userId:string, taskId:string):
     const result = await pool.query(
         `
         DELETE FROM support_tasks
-        WHERE id=$1 AND user_id = $2  
+        WHERE id=$1 AND user_id = $2
         `,
-        [taskId,userId] 
+        [taskId,userId]
     )
-    return (result.rowCount ?? 0) >0 
+    return (result.rowCount ?? 0) >0
 }

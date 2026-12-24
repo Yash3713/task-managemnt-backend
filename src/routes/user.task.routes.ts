@@ -1,14 +1,15 @@
 import { Router } from "express";
 import { authenticate } from "../middlewares/auth.middleware";
-import { createUserTask, delteUserTask, getTasksByUser, getUserTaskById, updateTaskByUser } from "../services/user.task.services";
+import { uploadTaskAttachments } from "../middlewares/upload.middleware";
+import { addAttachmentsToTask, createUserTask, delteUserTask, getTasksByUser, getUserTaskById, updateTaskByUser } from "../services/user.task.services";
 
 export const userTaskRoute = Router()
 
 userTaskRoute.use(authenticate)
 
-userTaskRoute.post("/", async (req,res,next)=>{
+userTaskRoute.post("/", uploadTaskAttachments, async (req,res,next)=>{
     try {
-        const task = await createUserTask(req.user!.userId, req.body.title)
+        const task = await createUserTask(req.user!.userId, req.body.title, req.files as Express.Multer.File[])
 
         res.status(201).json({
             success:true,
@@ -31,6 +32,21 @@ userTaskRoute.get("/", async(req,res,next)=>{
             }
         })
         
+    } catch (error) {
+        next(error)
+    }
+})
+
+userTaskRoute.post("/:taskId/attachments", uploadTaskAttachments, async(req,res,next)=>{
+    try {
+        const attachments = await addAttachmentsToTask(req.user!.userId, req.params.taskId as string, req.files as Express.Multer.File[])
+
+        res.status(201).json({
+            success:true,
+            data:{
+                attachments
+            }
+        })
     } catch (error) {
         next(error)
     }

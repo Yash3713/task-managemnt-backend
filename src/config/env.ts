@@ -21,5 +21,8 @@ export const env = {
     jwtSecret: checkRequiredEnvVariables("JWT_SECRET"),
     jwtSecretExpiresIn: checkRequiredEnvVariables("JWT_SECRET_TOKEN_EXPIRES_IN"),
     redisUrl: process.env.REDIS_URL ?? "redis://localhost:6379",
-    refreshTokenExpiresInDays: Number(process.env.REFRESH_TOKEN_EXPIRES_IN_DAYS ?? 30)
+    refreshTokenExpiresInDays: Number(process.env.REFRESH_TOKEN_EXPIRES_IN_DAYS ?? 30),
+    cloudinaryCloudName: checkRequiredEnvVariables("CLOUDINARY_CLOUD_NAME"),
+    cloudinaryApiKey: checkRequiredEnvVariables("CLOUDINARY_API_KEY"),
+    cloudinaryApiSecret: checkRequiredEnvVariables("CLOUDINARY_API_SECRET")
 } as const
