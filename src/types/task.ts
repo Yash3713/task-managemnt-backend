@@ -4,6 +4,8 @@ export type Task ={
     title:string,
     created_at:Date,
     updated_at:Date,
+    assigned_admin_id: string | null,
+    assignee_email?: string | null,
     attachments?: TaskAttachment[]
 }
 

@@ -9,6 +9,7 @@ import {
     fetchAttachmentsByTaskIds,
     fetchTasksByUserId,
     fetchUserTaskByTaskIdAndUser,
+    findLeastLoadedAdminId,
     insertTaskAttachment,
     updateTaskByUserAndTaskId
 } from "../repositories/user.task.repository";
@@ -49,7 +50,8 @@ export const createUserTask = async(userId:string, title:unknown, files: Express
     try {
         await client.query("BEGIN")
 
-        const task = await createTask(client, userId, validTitle)
+        const assignedAdminId = await findLeastLoadedAdminId(client)
+        const task = await createTask(client, userId, validTitle, assignedAdminId)
 
         const attachments: TaskAttachment[] = []
         for (const file of files) {

@@ -3,15 +3,31 @@ import { pool } from "../lib/db";
 import { Task, TaskAttachment } from "../types/task";
 
 
-export const createTask = async(client: PoolClient, userId:string, title:string): Promise<Task> =>{
+export const findLeastLoadedAdminId = async(client: PoolClient): Promise<string | null> => {
+    const result = await client.query<{ id: string }>(
+        `
+        SELECT u.id
+        FROM users u
+        LEFT JOIN support_tasks t
+            ON t.assigned_admin_id = u.id AND t.status != 'RESOLVED'
+        WHERE u.role = 'ADMIN'
+        GROUP BY u.id
+        ORDER BY COUNT(t.id) ASC, u.id ASC
+        LIMIT 1
+        `
+    )
+    return result.rows[0]?.id ?? null
+}
+
+export const createTask = async(client: PoolClient, userId:string, title:string, assignedAdminId: string | null): Promise<Task> =>{
 
     const result =  await client.query<Task>(
         `
-        INSERT INTO support_tasks (title,user_id)
-        VALUES($1,$2)
-        RETURNING id, user_id, title, created_at, updated_at
+        INSERT INTO support_tasks (title,user_id,assigned_admin_id)
+        VALUES($1,$2,$3)
+        RETURNING id, user_id, title, status, created_at, updated_at, assigned_admin_id
         `,
-        [title,userId]
+        [title,userId,assignedAdminId]
     )
     return result.rows[0]
 }
@@ -67,10 +83,12 @@ export const fetchTasksByUserId =async (userId:string, page:number, limit:number
     const [tasksResult, countResult] = await Promise.all([
         pool.query<Task>(
             `
-            SELECT id,user_id, title, status, created_at,updated_at
-            FROM support_tasks
-            WHERE user_id =$1
-            ORDER BY created_at DESC
+            SELECT t.id, t.user_id, t.title, t.status, t.created_at, t.updated_at,
+                   t.assigned_admin_id, a.email AS assignee_email
+            FROM support_tasks t
+            LEFT JOIN users a ON a.id = t.assigned_admin_id
+            WHERE t.user_id =$1
+            ORDER BY t.created_at DESC
             LIMIT $2 OFFSET $3
             `,
             [userId, limit, offset]
@@ -91,10 +109,12 @@ export const fetchTasksByUserId =async (userId:string, page:number, limit:number
 export const fetchUserTaskByTaskIdAndUser =async(userId:string, taskId:string): Promise<Task | null> =>{
      const result = await pool.query<Task>(
         `
-        SELECT id,user_id, title, status, created_at,updated_at
-        FROM support_tasks
-        WHERE user_id =$1 AND id =$2
-        ORDER BY created_at DESC
+        SELECT t.id, t.user_id, t.title, t.status, t.created_at, t.updated_at,
+               t.assigned_admin_id, a.email AS assignee_email
+        FROM support_tasks t
+        LEFT JOIN users a ON a.id = t.assigned_admin_id
+        WHERE t.user_id =$1 AND t.id =$2
+        ORDER BY t.created_at DESC
         `,
         [userId,taskId]
     )

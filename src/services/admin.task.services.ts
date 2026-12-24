@@ -1,5 +1,5 @@
 import { AppError } from "../errors/AppError";
-import { findAllTasks, updateTaskStatus } from "../repositories/admin.task.repository";
+import { assignTaskToAdmin, findAdminById, findAllTasks, updateTaskStatus } from "../repositories/admin.task.repository";
 import { AdminTaskListQuery } from "../types/Admin";
 import { Paginated } from "../types/pagination";
 import { Task } from "../types/task";
@@ -47,6 +47,29 @@ export async function updateAdminTaskStatus(
   }
 
   const task = await updateTaskStatus(taskId, status);
+
+  if (!task) {
+    throw new AppError(404, "Task not found");
+  }
+
+  return task;
+}
+
+export async function reassignTask(
+  taskId: string,
+  adminId: unknown,
+): Promise<Task> {
+  if (typeof adminId !== "string" || !adminId) {
+    throw new AppError(400, "adminId is required");
+  }
+
+  const admin = await findAdminById(adminId);
+
+  if (!admin || admin.role !== "ADMIN") {
+    throw new AppError(400, "adminId must belong to an existing ADMIN user");
+  }
+
+  const task = await assignTaskToAdmin(taskId, adminId);
 
   if (!task) {
     throw new AppError(404, "Task not found");
