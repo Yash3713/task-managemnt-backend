@@ -1,4 +1,6 @@
 import { Task, TaskAttachment } from "../types/task";
+import { Paginated, PaginationQuery } from "../types/pagination";
+import { parsePagination } from "../utils/pagination";
 import { AppError } from "../errors/AppError";
 import {
     createTask,
@@ -139,21 +141,25 @@ export const addAttachmentsToTask = async(userId:string, taskId:string, files: E
     }
 }
 
-export const getTasksByUser = async(userId:string) :Promise<Task[] | null> =>{
-    const tasks = await fetchTasksByUserId(userId)
-    if (!tasks || tasks.length === 0) {
-        return tasks
+export const getTasksByUser = async(userId:string, query: PaginationQuery) :Promise<Paginated<Task>> =>{
+    const { page, limit } = parsePagination(query)
+
+    const { tasks, total } = await fetchTasksByUserId(userId, page, limit)
+
+    let items = tasks
+    if (tasks.length > 0) {
+        const attachments = await fetchAttachmentsByTaskIds(tasks.map(task => task.id))
+        const attachmentsByTaskId = new Map<string, TaskAttachment[]>()
+        for (const attachment of attachments) {
+            const list = attachmentsByTaskId.get(attachment.task_id) ?? []
+            list.push(attachment)
+            attachmentsByTaskId.set(attachment.task_id, list)
+        }
+
+        items = tasks.map(task => ({ ...task, attachments: attachmentsByTaskId.get(task.id) ?? [] }))
     }
 
-    const attachments = await fetchAttachmentsByTaskIds(tasks.map(task => task.id))
-    const attachmentsByTaskId = new Map<string, TaskAttachment[]>()
-    for (const attachment of attachments) {
-        const list = attachmentsByTaskId.get(attachment.task_id) ?? []
-        list.push(attachment)
-        attachmentsByTaskId.set(attachment.task_id, list)
-    }
-
-    return tasks.map(task => ({ ...task, attachments: attachmentsByTaskId.get(task.id) ?? [] }))
+    return { items, page, limit, total, totalPages: Math.ceil(total / limit) }
 }
 
 export const getUserTaskById = async(userId:string, taskId:string): Promise<Task |null> =>{

@@ -4,8 +4,8 @@ import { Task } from "../types/task";
 
 
 export async function findAllTasks(
-  filters: AdminTaskListQuery,
-): Promise<Task[]> {
+  filters: AdminTaskListQuery & { page: number; limit: number },
+): Promise<{ tasks: Task[]; total: number }> {
   const conditions: string[] = [];
   const values: unknown[] = [];
 
@@ -26,18 +26,30 @@ export async function findAllTasks(
   const whereClause =
     conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
 
-  const result = await pool.query<Task>(
-    `
+  const offset = (filters.page - 1) * filters.limit;
+
+  const [tasksResult, countResult] = await Promise.all([
+    pool.query<Task>(
+      `
         SELECT id, title, status, user_id, created_at, updated_at
         FROM support_tasks
         ${whereClause}
         ORDER BY created_at DESC
-        
+        LIMIT $${paramIndex} OFFSET $${paramIndex + 1}
         `,
-    values,
-  );
+      [...values, filters.limit, offset],
+    ),
+    pool.query<{ count: string }>(
+      `
+        SELECT COUNT(*)
+        FROM support_tasks
+        ${whereClause}
+        `,
+      values,
+    ),
+  ]);
 
-  return result.rows;
+  return { tasks: tasksResult.rows, total: Number(countResult.rows[0].count) };
 }
 
 export async function updateTaskStatus(

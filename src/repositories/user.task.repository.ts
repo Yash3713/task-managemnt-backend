@@ -61,17 +61,31 @@ export const fetchAttachmentsByTaskIds = async(taskIds: string[]): Promise<TaskA
     return result.rows
 }
 
-export const fetchTasksByUserId =async (userId:string): Promise<Task[] | null> =>{
-    const result = await pool.query<Task>(
-        `
-        SELECT id,user_id, title, status, created_at,updated_at
-        FROM support_tasks
-        WHERE user_id =$1
-        ORDER BY created_at DESC
-        `,
-        [userId]
-    )
-    return result.rows ?? null
+export const fetchTasksByUserId =async (userId:string, page:number, limit:number): Promise<{ tasks: Task[], total: number }> =>{
+    const offset = (page - 1) * limit
+
+    const [tasksResult, countResult] = await Promise.all([
+        pool.query<Task>(
+            `
+            SELECT id,user_id, title, status, created_at,updated_at
+            FROM support_tasks
+            WHERE user_id =$1
+            ORDER BY created_at DESC
+            LIMIT $2 OFFSET $3
+            `,
+            [userId, limit, offset]
+        ),
+        pool.query<{ count: string }>(
+            `
+            SELECT COUNT(*)
+            FROM support_tasks
+            WHERE user_id =$1
+            `,
+            [userId]
+        )
+    ])
+
+    return { tasks: tasksResult.rows, total: Number(countResult.rows[0].count) }
 }
 
 export const fetchUserTaskByTaskIdAndUser =async(userId:string, taskId:string): Promise<Task | null> =>{

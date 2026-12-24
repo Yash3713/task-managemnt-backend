@@ -26,14 +26,14 @@ userTaskRoute.post("/", uploadTaskAttachments, async (req,res,next)=>{
 
 userTaskRoute.get("/", async(req,res,next)=>{
     try {
-        const tasks = await getTasksByUser(req.user!.userId)
+        const tasks = await getTasksByUser(req.user!.userId, req.query)
         res.status(201).json({
             success:true,
             data:{
                 tasks
             }
         })
-        
+
     } catch (error) {
         next(error)
     }

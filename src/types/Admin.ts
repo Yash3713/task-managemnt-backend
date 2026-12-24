@@ -1,11 +1,6 @@
-import { Task } from "./task"
+import { PaginationQuery } from "./pagination"
 
-export type AdminTaskListQuery = {
+export type AdminTaskListQuery = PaginationQuery & {
     search?:string,
     status?:string
-}
-
-export type AdminTaskListResponse = {
-    tasks:Task[]
-    count:number
 }

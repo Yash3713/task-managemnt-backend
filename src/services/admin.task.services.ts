@@ -1,27 +1,34 @@
 import { AppError } from "../errors/AppError";
 import { findAllTasks, updateTaskStatus } from "../repositories/admin.task.repository";
-import { AdminTaskListQuery, AdminTaskListResponse } from "../types/Admin";
+import { AdminTaskListQuery } from "../types/Admin";
+import { Paginated } from "../types/pagination";
 import { Task } from "../types/task";
+import { parsePagination } from "../utils/pagination";
 
 const TASK_STATUSES = ["OPEN", "IN_PROGRESS", "RESOLVED"] as const
 type TaskStatus = (typeof TASK_STATUSES)[number]
 
-export const getAdminTasks = async(query:AdminTaskListQuery):  Promise<AdminTaskListResponse> =>{
+export const getAdminTasks = async(query:AdminTaskListQuery):  Promise<Paginated<Task>> =>{
 
     const search = query.search?.trim() || undefined
-    const status = query.status?.trim()|| undefined 
+    const status = query.status?.trim()|| undefined
 
     if(status && !(TASK_STATUSES as readonly string[]).includes(status)){
         throw new AppError(400, "Status must be open , resolved or in progress ")
     }
 
-    const tasks = await findAllTasks({
-        search , status 
+    const { page, limit } = parsePagination(query)
+
+    const { tasks, total } = await findAllTasks({
+        search , status, page, limit
     })
 
     return {
-        tasks,
-        count: tasks.length
+        items: tasks,
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit)
     }
 }
 
