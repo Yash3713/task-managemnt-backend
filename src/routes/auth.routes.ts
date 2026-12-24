@@ -3,6 +3,7 @@ import { Request,Response } from "express";
 import { loginUser, logoutUser, refreshAccessToken, registerUser } from "../services/auth.services";
 import { env } from "../config/env";
 import { authenticate } from "../middlewares/auth.middleware";
+import { loginRateLimiter, refreshRateLimiter, signupRateLimiter } from "../middlewares/rateLimit.middleware";
 
 export const authRouter=  Router()
 
@@ -16,7 +17,7 @@ const REFRESH_TOKEN_COOKIE_OPTIONS = {
 }
 
 
-authRouter.post("/signUp", async(req:Request, res:Response, next)=>{
+authRouter.post("/signUp", signupRateLimiter, async(req:Request, res:Response, next)=>{
     try {
         const {email,password} = req.body ?? {};
 
@@ -33,7 +34,7 @@ authRouter.post("/signUp", async(req:Request, res:Response, next)=>{
 
 })
 
-authRouter.post("/login", async(req,res,next)=>{
+authRouter.post("/login", loginRateLimiter, async(req,res,next)=>{
    try {
      const{email,password}= req.body ??{}
 
@@ -53,7 +54,7 @@ authRouter.post("/login", async(req,res,next)=>{
 
 })
 
-authRouter.post("/refresh-token", async(req:Request, res:Response, next)=>{
+authRouter.post("/refresh-token", refreshRateLimiter, async(req:Request, res:Response, next)=>{
     try {
         const refreshToken = req.cookies?.[REFRESH_TOKEN_COOKIE_NAME]
 

@@ -1,11 +1,13 @@
 import { Router } from "express";
 import { authenticate } from "../middlewares/auth.middleware";
 import { requireAdmin } from "../middlewares/admin.middleware";
+import { adminApiRateLimiter } from "../middlewares/rateLimit.middleware";
 import { getAdminTasks, updateAdminTaskStatus } from "../services/admin.task.services";
 
 export const adminTaskRouter = Router()
 
 adminTaskRouter.use(authenticate,requireAdmin)
+adminTaskRouter.use(adminApiRateLimiter)
 
 adminTaskRouter.get("/", async (req, res, next) => {
   try {

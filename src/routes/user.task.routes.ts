@@ -1,11 +1,13 @@
 import { Router } from "express";
 import { authenticate } from "../middlewares/auth.middleware";
 import { uploadTaskAttachments } from "../middlewares/upload.middleware";
+import { userApiRateLimiter } from "../middlewares/rateLimit.middleware";
 import { addAttachmentsToTask, createUserTask, delteUserTask, getTasksByUser, getUserTaskById, updateTaskByUser } from "../services/user.task.services";
 
 export const userTaskRoute = Router()
 
 userTaskRoute.use(authenticate)
+userTaskRoute.use(userApiRateLimiter)
 
 userTaskRoute.post("/", uploadTaskAttachments, async (req,res,next)=>{
     try {
