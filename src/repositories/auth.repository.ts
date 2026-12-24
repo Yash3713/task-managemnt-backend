@@ -38,6 +38,53 @@ export const findUserById = async(id:string): Promise<DbUserRow | null> =>{
     return result.rows[0] ?? null
 }
 
+export const findAllUsers = async(filters: { search?: string, role?: string, page: number, limit: number }): Promise<{ users: DbUserRow[], total: number }> =>{
+
+    const conditions: string[] = []
+    const values: unknown[] = []
+
+    let paramIndex = 1
+
+    if(filters.search){
+        conditions.push(`email ILIKE $${paramIndex}`)
+        values.push(`%${filters.search}%`)
+        paramIndex++
+    }
+
+    if(filters.role){
+        conditions.push(`role = $${paramIndex}`)
+        values.push(filters.role)
+        paramIndex++
+    }
+
+    const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : ""
+
+    const offset = (filters.page - 1) * filters.limit
+
+    const [usersResult, countResult] = await Promise.all([
+        pool.query<DbUserRow>(
+            `
+            SELECT id, email, role, created_at
+            FROM users
+            ${whereClause}
+            ORDER BY created_at DESC
+            LIMIT $${paramIndex} OFFSET $${paramIndex + 1}
+            `,
+            [...values, filters.limit, offset]
+        ),
+        pool.query<{ count: string }>(
+            `
+            SELECT COUNT(*)
+            FROM users
+            ${whereClause}
+            `,
+            values
+        )
+    ])
+
+    return { users: usersResult.rows, total: Number(countResult.rows[0].count) }
+}
+
 export const updateUserRole = async(id:string, role:string): Promise<DbUserRow | null> =>{
 
     const result = await pool.query<DbUserRow>(

@@ -1,7 +1,33 @@
 import { AppError } from "../errors/AppError";
 import { countUnresolvedTasksForUser } from "../repositories/admin.task.repository";
-import { findUserById, updateUserRole } from "../repositories/auth.repository";
+import { findAllUsers, findUserById, updateUserRole } from "../repositories/auth.repository";
+import { AdminUserListQuery } from "../types/Admin";
+import { Paginated } from "../types/pagination";
 import { User } from "../types/User";
+import { parsePagination } from "../utils/pagination";
+
+const USER_ROLES = ["USER", "ADMIN", "MASTER_ADMIN"] as const
+
+export const getAdminUsers = async (query: AdminUserListQuery): Promise<Paginated<User>> => {
+  const search = query.search?.trim() || undefined
+  const role = query.role?.trim() || undefined
+
+  if (role && !(USER_ROLES as readonly string[]).includes(role)) {
+    throw new AppError(400, "role must be USER, ADMIN or MASTER_ADMIN")
+  }
+
+  const { page, limit } = parsePagination(query)
+
+  const { users, total } = await findAllUsers({ search, role, page, limit })
+
+  return {
+    items: users,
+    page,
+    limit,
+    total,
+    totalPages: Math.ceil(total / limit)
+  }
+}
 
 export const promoteUserToAdmin = async (userId: string): Promise<User> => {
   const user = await findUserById(userId);
