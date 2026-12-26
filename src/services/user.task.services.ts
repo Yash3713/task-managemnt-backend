@@ -50,7 +50,7 @@ export const createUserTask = async(userId:string, title:unknown, files: Express
     try {
         await client.query("BEGIN")
 
-        const assignedAdminId = await findLeastLoadedAdminId(client)
+        const assignedAdminId = await findLeastLoadedAdminId(client, userId)
         const task = await createTask(client, userId, validTitle, assignedAdminId)
 
         const attachments: TaskAttachment[] = []

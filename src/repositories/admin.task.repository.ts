@@ -84,6 +84,15 @@ export async function updateTaskStatus(
   return result.rows[0] ?? null;
 }
 
+export async function findTaskById(taskId: string): Promise<Task | null> {
+  const result = await pool.query<Task>(
+    `SELECT id, title, status, user_id, created_at, updated_at, assigned_admin_id FROM support_tasks WHERE id = $1 LIMIT 1`,
+    [taskId],
+  );
+
+  return result.rows[0] ?? null;
+}
+
 export async function findAdminById(adminId: string): Promise<{ id: string; role: string } | null> {
   const result = await pool.query<{ id: string; role: string }>(
     `SELECT id, role FROM users WHERE id = $1 LIMIT 1`,

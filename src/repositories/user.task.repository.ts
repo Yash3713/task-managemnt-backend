@@ -3,18 +3,19 @@ import { pool } from "../lib/db";
 import { Task, TaskAttachment } from "../types/task";
 
 
-export const findLeastLoadedAdminId = async(client: PoolClient): Promise<string | null> => {
+export const findLeastLoadedAdminId = async(client: PoolClient, excludeUserId: string): Promise<string | null> => {
     const result = await client.query<{ id: string }>(
         `
         SELECT u.id
         FROM users u
         LEFT JOIN support_tasks t
             ON t.assigned_admin_id = u.id AND t.status != 'RESOLVED'
-        WHERE u.role = 'ADMIN'
+        WHERE u.role = 'ADMIN' AND u.id != $1
         GROUP BY u.id
         ORDER BY COUNT(t.id) ASC, u.id ASC
         LIMIT 1
-        `
+        `,
+        [excludeUserId]
     )
     return result.rows[0]?.id ?? null
 }

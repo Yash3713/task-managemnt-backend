@@ -1,5 +1,5 @@
 import { AppError } from "../errors/AppError";
-import { assignTaskToAdmin, findAdminById, findAllTasks, updateTaskStatus } from "../repositories/admin.task.repository";
+import { assignTaskToAdmin, findAdminById, findAllTasks, findTaskById, updateTaskStatus } from "../repositories/admin.task.repository";
 import { AdminTaskListQuery } from "../types/Admin";
 import { Paginated } from "../types/pagination";
 import { Task } from "../types/task";
@@ -67,6 +67,16 @@ export async function reassignTask(
 
   if (!admin || admin.role !== "ADMIN") {
     throw new AppError(400, "adminId must belong to an existing ADMIN user");
+  }
+
+  const existingTask = await findTaskById(taskId);
+
+  if (!existingTask) {
+    throw new AppError(404, "Task not found");
+  }
+
+  if (existingTask.user_id === adminId) {
+    throw new AppError(400, "A task cannot be assigned to its own creator");
   }
 
   const task = await assignTaskToAdmin(taskId, adminId);
